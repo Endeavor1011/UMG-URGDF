@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.venv/
+.idea/
+datasets/
+pretrained/
+experiments/
+*.pkl
+*.pth
+*.pt
+*.pid
+*.out
+*.log
+*.csv
+.DS_Store
