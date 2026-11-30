@@ -22,7 +22,7 @@ from config.config_regression import ConfigRegression
 os.environ["CUDA_DEVICE_ORDER"] = "PCI_BUS_ID"
 
 MODALITY_ORDER = ('t', 'a', 'v')
-# Ablation-only branch; default full model is unchanged.
+
 ABLATION_VARIANTS = (
     'full',
     'no_unc_fusion',
@@ -237,7 +237,7 @@ def prepare_base_args(args):
     validate_base_args(args)
     args.seeds = parse_seed_list(args.seed_list)
     args = setup_experiment_fields(args)
-    # Ablation-only branch; default full model is unchanged.
+
     args = apply_ablation_variant(args)
     return args
 
@@ -409,7 +409,7 @@ def setup_experiment_fields(args):
 
 
 def apply_ablation_variant(args):
-    """Normalize module-ablation switches while keeping default behavior unchanged."""
+    """Set switches for the selected ablation."""
     variant = str(getattr(args, 'ablation_variant', 'full')).strip()
     if variant not in ABLATION_VARIANTS:
         raise ValueError(f'Unsupported ablation_variant: {variant}')
@@ -455,7 +455,7 @@ def apply_ablation_variant(args):
     return args
 
 def apply_sims_missingrate_tuning(args, base_args):
-    """Apply explicit low-risk tuning knobs only to SIMS missing-rate runs."""
+    """Apply SIMS missing-rate tuning parameters."""
     if str(getattr(args, 'datasetName', '')).lower() != 'sims':
         return args
     if str(getattr(args, 'exp_type', 'missing_rate')) != 'missing_rate':
@@ -555,12 +555,7 @@ def make_stage_save_path(args):
 
 def configure_args(base_args, seed, stage_tag, create_dirs=True):
     """
-    Build per-seed, per-stage runtime args while preserving existing behavior.
-
-    Notes:
-    - Do not change stage1/stage2 protocol.
-    - Do not change external CLI/paths/naming semantics.
-    - Keep variant routing exactly compatible with previous runs.
+    Build the configuration for one seed and training stage.
     """
     args = copy.deepcopy(base_args)
     args.stage_tag = stage_tag
@@ -573,7 +568,7 @@ def configure_args(base_args, seed, stage_tag, create_dirs=True):
     args.stage_tag = stage_tag
     args.ur_variant = getattr(base_args, 'ur_variant', 'unc')
     args.stage_mode = getattr(base_args, 'stage_mode', 'two_stage')
-    # Ablation-only branch; default full model is unchanged.
+
     args.ablation_variant = getattr(base_args, 'ablation_variant', 'full')
     args = apply_ablation_variant(args)
     args.log_dir = getattr(base_args, 'log_dir', 'logs')
@@ -694,7 +689,7 @@ def configure_args(base_args, seed, stage_tag, create_dirs=True):
         raise ValueError(f'Unsupported ur_variant: {args.ur_variant}')
 
     if args.ablation_variant == 'no_ur_fusion' and stage_tag == 'stage2':
-        # Ablation-only branch; default full model is unchanged.
+
         args.fusionModule = 'c_gate'
         args.lambda_decorr = 0.0
 
@@ -796,7 +791,7 @@ def run_single_stage(args, logger, init_ckpt=None):
         return sum(p.numel() for p in model_.parameters() if p.requires_grad)
 
     logger.info(f'Stage={args.stage_tag}, variant={args.ur_variant}')
-    # Ablation-only branch; default full model is unchanged.
+
     logger.info(
         f'exp_type={args.exp_type}, keep_modality={args.keep_modality}, '
         f'missing={args.missing}, missing_rate={args.missing_rate}, '
@@ -1274,7 +1269,7 @@ def parse_args(argv=None):
 
     parser.add_argument('--ur_variant', type=str, default='unc', choices=['base', 'cri', 'unc', 'full'])
     parser.add_argument('--stage_mode', type=str, default='two_stage', choices=['stage1', 'stage2', 'two_stage'])
-    # Ablation-only branch; default full model is unchanged.
+
     parser.add_argument('--ablation_variant', type=str, default='full', choices=ABLATION_VARIANTS)
     parser.add_argument('--stage1_ckpt', type=str, default='')
     parser.add_argument('--stage1_ckpt_dir', type=str, default='')
@@ -1430,4 +1425,3 @@ def main():
 
 if __name__ == '__main__':
     main()
-

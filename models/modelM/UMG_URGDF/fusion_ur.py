@@ -6,10 +6,6 @@ from torch.nn.utils.rnn import pack_padded_sequence, pad_packed_sequence
 """
 Fusion modules for UMG-URGDF.
 
-Compatibility:
-- Keep original fusion module keys (`c_gate`, `cri_seg`, `unc_seg`, `full_seg`).
-- Keep forward signatures unchanged for run scripts/checkpoint compatibility.
-
 """
 
 
@@ -102,7 +98,7 @@ class GRUencoder(nn.Module):
 
 
 class C_GATE(nn.Module):
-    """Original C_GATE temporal pooling head from the legacy baseline branch."""
+    """C_GATE temporal pooling head used by the basic fusion ablation."""
     def __init__(self, embedding_dim, hidden_dim, num_layers, drop):
         super().__init__()
         self.gru = GRUencoder(embedding_dim, hidden_dim, num_layers)
@@ -125,7 +121,7 @@ class C_GATE(nn.Module):
 
 
 class BaseGateFusion(nn.Module):
-    """Baseline fusion head (`fusionModule='c_gate'`) kept for compatibility."""
+    """Basic fusion head used by the w/o URGDF ablation."""
     def __init__(self, args):
         super().__init__()
         self.text_encoder = C_GATE(args.fusion_t_in, args.fusion_t_hid, args.fusion_gru_layers, args.fusion_drop)
@@ -167,7 +163,7 @@ class SegmentURFusion(nn.Module):
         self.args = args
         self.use_cri = use_cri
         self.use_unc = use_unc
-        # Ablation-only branch; default full model is unchanged.
+
         self.disable_unc_in_fusion = bool(getattr(args, 'disable_unc_in_fusion', False))
         self.disable_obs_state_in_fusion = bool(
             getattr(args, 'disable_obs_state_in_fusion', False)
@@ -214,7 +210,7 @@ class SegmentURFusion(nn.Module):
     @staticmethod
     def _unpack_x(x):
         """
-        Unpack modality tuple with backward compatibility.
+        Unpack supported modality tuple forms.
 
         Supported forms:
         - (seq, mask)
@@ -267,8 +263,8 @@ class SegmentURFusion(nn.Module):
 
         if keep_mask is None:
             keep_mask = mask
-            # Legacy fallback: when keep-mask is absent but missing-aware signals exist,
-            # reduce them on valid positions to keep old behavior runnable.
+            # When keep-mask is absent but missing-aware signals exist,
+            # reduce them on valid positions.
             if (u_miss is not None) or (rel_miss is not None):
                 miss_mask = mask
             else:
@@ -306,13 +302,13 @@ class SegmentURFusion(nn.Module):
         obs = self._ensure_stat_shape(obs, feat_norm)
 
         # if self.disable_unc_in_fusion:
-        #     # Ablation-only branch; default full model is unchanged.
+        #
         #     u_all = torch.zeros_like(u_all)
         #     u_miss = torch.zeros_like(u_miss)
         #
         # gate_in = torch.cat([feat_norm, u_all, u_miss, rel_miss, mr, obs], dim=-1)
         if self.disable_unc_in_fusion:
-            # Ablation-only branch; default full model is unchanged.
+
             u_all = torch.zeros_like(u_all)
             u_miss = torch.zeros_like(u_miss)
 
@@ -412,7 +408,7 @@ MODULE_MAP = {
 
 
 class Fusion(nn.Module):
-    """Factory wrapper preserving historical fusion module names."""
+    """Select the configured fusion module."""
     def __init__(self, args):
         super().__init__()
         if args.fusionModule not in MODULE_MAP:

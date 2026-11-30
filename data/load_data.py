@@ -11,7 +11,7 @@ Data loading and missingness simulation.
 
 Protocol note:
 - Missing masks are generated with fixed seeds from config (`missing_seed`).
-- Keep-mask/missing-mask semantics are preserved because training/fusion logic relies on them.
+- Keep-mask and missing-mask values are used by the training and fusion modules.
 - Dynamic missing resampling is train-only so valid/test masks remain fixed and reproducible.
 """
 
@@ -26,7 +26,6 @@ class MMDataset(Dataset):
         self._current_refresh_missing_rate = None
         DATA_MAP = {
             'mosi': self.__init_mosi,
-            'mosei': self.__init_mosei,
             'sims': self.__init_sims,
         }
         DATA_MAP[args.datasetName]()
@@ -65,7 +64,7 @@ class MMDataset(Dataset):
         """
         Build deterministic RNG for missing mask generation.
 
-        - epoch <= 0: keep legacy seed behavior unchanged.
+        - epoch <= 0: use the configured base seed.
         - epoch > 0: shift seed by epoch for train-time dynamic refresh.
         """
         if int(epoch) <= 0:
@@ -181,7 +180,7 @@ class MMDataset(Dataset):
         - Only enabled for UNC variant.
         - Only enabled for train split.
         - Only enabled when explicit CLI/config switch is on.
-        - Valid/test and MOSI remain unchanged.
+        - Validation, test, and MOSI use their configured sampling rates.
         """
         if self.mode != 'train':
             return False
@@ -229,13 +228,13 @@ class MMDataset(Dataset):
         Return the missing-rate tuple actually used for current train refresh.
 
         Default behavior:
-        - exactly the original configured tuple
+        - the configured tuple
 
         SIMS-stage2 focused behavior:
         - only for high-missing experiments
         - can be delayed until late stage2 epochs
         - 70% probability (configurable): sample from a local high-missing neighborhood
-        - remaining probability: keep the original base missing rate
+        - remaining probability: use the configured base missing rate
         """
         base_rates = tuple(float(x) for x in self.args.missing_rate)
         if not self._should_use_sims_high_missing_focus(epoch):
@@ -303,9 +302,6 @@ class MMDataset(Dataset):
             self.__truncated()
         if self.args.need_normalized:
             self.__normalize()
-
-    def __init_mosei(self):
-        return self.__init_mosi()
 
     def __init_sims(self):
         return self.__init_mosi()

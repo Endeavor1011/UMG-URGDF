@@ -12,8 +12,7 @@ class Storage(dict):
     """
     Dict-like config container.
 
-    Compatibility goal:
-    - Preserve the old project behavior where ordinary missing attributes return False.
+    Missing attributes return False, as required by the configuration checks.
     - Fix deepcopy / pickle-related failures by handling Python dunder lookups correctly.
     """
     def __getattr__(self, key):

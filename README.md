@@ -19,7 +19,7 @@ datasets/SIMS/Processed/unaligned_39.pkl
 
 Alternatively, set `UMG_URGDF_DATA_DIR` to a directory containing `MOSI/Processed/unaligned_50.pkl` and `SIMS/Processed/unaligned_39.pkl`. The code expects the processed pickle structure used by `data/load_data.py`, including `train`, `valid`, and `test` splits with text, audio, vision, and labels. Raw dataset downloads alone are insufficient.
 
-The text encoder uses `bert-base-uncased` for MOSI and `bert-base-chinese` for SIMS by default. Hugging Face downloads these on first use. To use local model directories, set `UMG_URGDF_BERT_EN` and `UMG_URGDF_BERT_CN` to their respective paths. The original private absolute paths have been removed.
+The text encoder uses `bert-base-uncased` for MOSI and `bert-base-chinese` for SIMS by default. Hugging Face downloads these on first use. To use local model directories, set `UMG_URGDF_BERT_EN` and `UMG_URGDF_BERT_CN` to their respective paths.
 
 ## Experiments
 

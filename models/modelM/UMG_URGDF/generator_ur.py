@@ -36,7 +36,7 @@ class LinearTransUnc(nn.Module):
 
         self.out_dim = out_dim
         self.logvar_clip = float(getattr(args, 'logvar_clip', 4.0))
-        # Ablation-only branch; default full model is unchanged.
+
         self.disable_unc_generation = bool(getattr(args, 'disable_unc_generation', False))
         hidden = max(in_dim, min(512, out_dim))
 
@@ -53,7 +53,7 @@ class LinearTransUnc(nn.Module):
         mu = y[..., :self.out_dim]
         logvar = y[..., self.out_dim:]
         if self.disable_unc_generation:
-            # Ablation-only branch; default full model is unchanged.
+
             logvar = torch.zeros_like(logvar)
         else:
             logvar = torch.clamp(logvar, -self.logvar_clip, self.logvar_clip)
@@ -67,7 +67,7 @@ MODULE_MAP = {
 
 
 class Generator(nn.Module):
-    """Factory wrapper that preserves historical `generatorModule` names."""
+    """Select the configured generator module."""
     def __init__(self, args, modality='text'):
         super().__init__()
         if args.generatorModule not in MODULE_MAP:

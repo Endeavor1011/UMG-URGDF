@@ -7,8 +7,8 @@ from sklearn.metrics import accuracy_score, f1_score
 __all__ = ['MetricsTop']
 class MetricsTop():
     def __init__(self, train_mode):
-        if train_mode == "regression": self.metrics_dict = {'MOSI': self.__eval_mosi_regression, 'MOSEI': self.__eval_mosei_regression, 'SIMS': self.__eval_sims_regression}
-        else: self.metrics_dict = {'MOSI': self.__eval_mosi_classification, 'MOSEI': self.__eval_mosei_classification, 'SIMS': self.__eval_sims_classification}
+        if train_mode == "regression": self.metrics_dict = {'MOSI': self.__eval_mosi_regression, 'SIMS': self.__eval_sims_regression}
+        else: self.metrics_dict = {'MOSI': self.__eval_mosi_classification, 'SIMS': self.__eval_sims_classification}
     def __eval_mosi_classification(self, y_pred, y_true):
         y_pred = y_pred.cpu().detach().numpy()
         y_true = y_true.cpu().detach().numpy()
@@ -30,13 +30,11 @@ class MetricsTop():
         Non0_F1_score = f1_score(y_pred_2, y_true_2, average='weighted')
         eval_results = {"Has0_acc_2":  round(Has0_acc_2, 4), "Has0_F1_score": round(Has0_F1_score, 4), "Non0_acc_2":  round(Non0_acc_2, 4), "Non0_F1_score": round(Non0_F1_score, 4), "Acc_3": round(Mult_acc_3, 4), "F1_score_3": round(F1_score_3, 4)}
         return eval_results
-    def __eval_mosei_classification(self, y_pred, y_true):
-        return self.__eval_mosi_classification(y_pred, y_true)
     def __eval_sims_classification(self, y_pred, y_true):
         return self.__eval_mosi_classification(y_pred, y_true)
     def __multiclass_acc(self, y_pred, y_true):
         return np.sum(np.round(y_pred) == np.round(y_true)) / float(len(y_true))
-    def __eval_mosei_regression(self, y_pred, y_true, exclude_zero=False):
+    def __eval_mosi_regression(self, y_pred, y_true, exclude_zero=False):
         test_preds = y_pred.view(-1).cpu().detach().numpy()
         test_truth = y_true.view(-1).cpu().detach().numpy()
         test_preds_a7 = np.clip(test_preds, a_min=-3., a_max=3.)
@@ -45,7 +43,7 @@ class MetricsTop():
         test_truth_a5 = np.clip(test_truth, a_min=-2., a_max=2.)
         test_preds_a3 = np.clip(test_preds, a_min=-1., a_max=1.)
         test_truth_a3 = np.clip(test_truth, a_min=-1., a_max=1.)
-        mae = np.mean(np.absolute(test_preds - test_truth))   
+        mae = np.mean(np.absolute(test_preds - test_truth))
         corr = np.corrcoef(test_preds, test_truth)[0][1]
         mult_a7 = self.__multiclass_acc(test_preds_a7, test_truth_a7)
         mult_a5 = self.__multiclass_acc(test_preds_a5, test_truth_a5)
@@ -61,9 +59,6 @@ class MetricsTop():
         f_score = f1_score(binary_preds, binary_truth, average='weighted')
         eval_results = {"Has0_acc_2":  round(acc2, 4), "Has0_F1_score": round(f_score, 4), "Non0_acc_2":  round(non_zeros_acc2, 4), "Non0_F1_score": round(non_zeros_f1_score, 4), "Mult_acc_5": round(mult_a5, 4), "Mult_acc_7": round(mult_a7, 4), "MAE": round(mae, 4), "Corr": round(corr, 4)}
         return eval_results
-    def __eval_mosi_regression(self, y_pred, y_true):
-        return self.__eval_mosei_regression(y_pred, y_true)
-
     def __eval_sims_regression(self, y_pred, y_true):
         test_preds = y_pred.view(-1).cpu().detach().numpy()
         test_truth = y_true.view(-1).cpu().detach().numpy()

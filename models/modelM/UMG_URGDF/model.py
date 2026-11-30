@@ -60,7 +60,7 @@ class RECLoss(nn.Module):
     UNC path:
     - If prediction is `(mu, logvar)`, use heteroscedastic NLL.
     Other paths:
-    - Keep historical MSE/CMD/SmoothL1 combinations.
+    - Support MSE, CMD, and SmoothL1 loss combinations.
     """
     def __init__(self, args):
         super().__init__()
@@ -231,7 +231,7 @@ class UMG_URGDF(nn.Module):
         return rel * mask.float()
 
     def _extract_rel_info(self):
-        """Extract reliability tensors from multiple compatibility field names."""
+        """Extract reliability tensors from supported fields."""
         align_model = getattr(self.align_subnet, 'Model', self.align_subnet)
 
         if hasattr(align_model, 'latest_rel_info') and isinstance(align_model.latest_rel_info, dict):
@@ -419,7 +419,7 @@ class UMG_URGDF(nn.Module):
         u_v = self._uncertainty_from_pred(pred_v, vision_mask)
 
         if getattr(self.args, 'disable_unc_generation', False):
-            # Ablation-only branch; default full model is unchanged.
+
             u_t = torch.zeros_like(text_mask.float())
             u_a = torch.zeros_like(audio_mask.float())
             u_v = torch.zeros_like(vision_mask.float())
@@ -486,7 +486,7 @@ class UMG_URGDF(nn.Module):
             pred = fusion_out
             decor_loss = pred.new_zeros(())
 
-        # Keep rel_align monitoring behavior on observed regions for compatibility.
+        # Monitor reliability alignment on observed regions.
         rel_t_obs = rel_t * keep_mask_t.float() if rel_t is not None else None
         rel_a_obs = rel_a * keep_mask_a.float() if rel_a is not None else None
         rel_v_obs = rel_v * keep_mask_v.float() if rel_v is not None else None
@@ -519,5 +519,3 @@ class UMG_URGDF(nn.Module):
         }
 
         return pred, gen_loss, decor_loss, rel_align_loss
-
-

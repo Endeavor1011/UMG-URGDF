@@ -21,7 +21,7 @@ class UMG_URGDF_Trainer():
         self.metrics = MetricsTop(args.train_mode).getMetics(args.datasetName)
 
     def _build_optimizer(self, model):
-        """Build optimizer with historical BERT/non-BERT parameter grouping."""
+        """Build optimizer with BERT/non-BERT parameter grouping."""
         if self.args.use_bert_finetune:
             bert_no_decay = ['bias', 'LayerNorm.bias', 'LayerNorm.weight']
             bert_params = list(model.Model.text_model.named_parameters())
@@ -98,13 +98,13 @@ class UMG_URGDF_Trainer():
             refresh_missing(epoch=epoch)
 
     def do_train(self, model, dataloader):
-        """Training loop with early-stop/checkpoint behavior unchanged."""
+        """Training loop with early stopping and checkpoint selection."""
         optimizer = self._build_optimizer(model)
         scheduler = ReduceLROnPlateau(optimizer, mode='min', factor=0.1, verbose=True, patience=self.args.patience)
 
         epochs, best_epoch = 0, 0
 
-        # Default selection behavior stays unchanged.
+
         select_metric = self.args.KeyEval
         # Only for SIMS + UNC + stage2, select best checkpoint by PredLoss.
         # This conditional form avoids affecting MOSI or other variants/stages.
@@ -157,7 +157,7 @@ class UMG_URGDF_Trainer():
                         rel_align_loss = prediction.new_zeros(())
 
                     pred_loss = self.criterion(prediction, labels)
-                    # Total objective composition kept unchanged for compatibility.
+
                     total_loss = pred_loss + gen_loss + cur_lambda * decor_loss + rel_align_loss
 
                     (total_loss / accum_steps).backward()
@@ -219,7 +219,7 @@ class UMG_URGDF_Trainer():
                 return
 
     def do_test(self, model, dataloader, mode='VAL', epoch=None):
-        """Evaluation loop used by validation and test with unchanged metric pipeline."""
+        """Evaluation loop for validation and test."""
         model.eval()
         y_pred, y_true = [], []
         total_meter = pred_meter = gen_meter = decor_meter = rel_align_meter = 0.0
@@ -272,6 +272,3 @@ class UMG_URGDF_Trainer():
             float(aux_eval.get('UncVision', 0.0)),
         ))
         return eval_results
-
-
-# Backward-compatible trainer alias: keep legacy class name available.
